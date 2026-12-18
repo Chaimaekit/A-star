@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A* Arena – pathfinding race</title>
+<meta name="claude:search" content="Interactive pathfinding game where BFS, Dijkstra, A* and Greedy Best-First race side by side on an editable grid. Draw walls and mud, predict the winner, and watch open and closed nodes. Also known as a pathfinding visualizer or A-star demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aldrich&family=Press+Start+2P&family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+  <div class="hero-text">
+    <h1>A* Arena</h1>
+    <p class="sub">Four algorithms, one map. Draw terrain, guess who will be most efficient, then race them and see where A* earns its reputation.</p>
+  </div>
+  <img src="logo.jpeg" alt="FSAC – Faculté des Sciences Ain Chock, Université Hassan II de Casablanca" class="hero-logo">
+  </header>
+
+  <section class="controls-row" id="tools">
+    <div class="ctrl-card">
+      <div class="ctrl-head">
+        <span class="lbl">Draw:</span>
+        <span class="card-hint">Click or drag on any grid</span>
+      </div>
+      <div class="bar">
+        <button data-t="1" class="on">Wall</button>
+        <button data-t="2">Mud (cost 5)</button>
+        <button data-t="0">Erase</button>
+      </div>
+    </div>
+
+    <div class="ctrl-card">
+      <div class="ctrl-head">
+        <span class="lbl">Maps:</span>
+        <span class="card-hint">Preset obstacle layouts</span>
+      </div>
+      <div class="bar">
+        <button data-p="open">Open field</button>
+        <button data-p="trap" class="on">U-trap</button>
+        <button data-p="mud">Mud swamp</button>
+        <button data-p="gap">Wall with gap</button>
+        <button data-p="rand">Random</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pred">
+    <div class="pred-head">
+      <p><b>Your prediction:</b> which algorithm finds the <u>shortest path</u> while exploring the <u>fewest nodes</u>?</p>
+      <span id="score" class="score-badge">Score 0 / 0</span>
+    </div>
+
+    <div class="pred-controls">
+      <div class="bar" id="preds"></div>
+      <div class="bar race-controls">
+        <button class="go" id="race">Race</button>
+        <button id="reset">Reset</button>
+        <label class="speed-box" for="spd">
+          <span>Speed</span>
+          <input type="range" id="spd" min="1" max="100" value="65">
+          <span class="speed-val" id="spdVal">65%</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="msg" aria-live="polite"></div>
+  </section>
+
+  <main class="panels" id="panels"></main>
+
+  <p class="tip">Drag the green start or red goal to move them. Click or drag on any panel to paint walls and mud; every panel shares the same map. Colored tiles = closed (already expanded) nodes, bright dots = open frontier, white line = final path. Heuristic for A* and Greedy is Manhattan distance.</p>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
