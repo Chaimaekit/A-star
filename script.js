@@ -2,11 +2,21 @@ const W = 30, H = 20, CS = 20, N = W * H;
 let t = new Uint8Array(N), S = 3 + 10 * W, G = 26 + 10 * W, tool = 1, pred = null, locked = null, score = [0, 0], running = false;
 
 const A = [
-  { id: 'bfs', name: 'BFS', sub: 'ignores costs', col: '#6fa8fa', closed: '#3b6291', dot: '#8bc4ff' },
-  { id: 'dij', name: 'Dijkstra', sub: 'cheapest so far', col: '#e4eafb', closed: '#5e6d92', dot: '#b8cff2' },
-  { id: 'ast', name: 'A*', sub: 'cost so far + estimate', col: '#f2b963', closed: '#b37f40', dot: '#f7bd6e' },
-  { id: 'gre', name: 'Greedy', sub: 'estimate only', col: '#3ecab5', closed: '#2b7b75', dot: '#57e2ce' }
+  { id: 'bfs', name: 'BFS', sub: 'ignores costs',
+    pal: { dark: { col: '#6fa8fa', closed: '#3b6291', dot: '#8bc4ff' }, light: { col: '#2563c9', closed: '#7fa8e8', dot: '#1d4ed8' } } },
+  { id: 'dij', name: 'Dijkstra', sub: 'cheapest so far',
+    pal: { dark: { col: '#e4eafb', closed: '#5e6d92', dot: '#b8cff2' }, light: { col: '#6a4fc4', closed: '#a99be0', dot: '#5b3fc0' } } },
+  { id: 'ast', name: 'A*', sub: 'cost so far + estimate',
+    pal: { dark: { col: '#f2b963', closed: '#b37f40', dot: '#f7bd6e' }, light: { col: '#b86a05', closed: '#f0b765', dot: '#b45309' } } },
+  { id: 'gre', name: 'Greedy', sub: 'estimate only',
+    pal: { dark: { col: '#3ecab5', closed: '#2b7b75', dot: '#57e2ce' }, light: { col: '#0b8a76', closed: '#6fd0c0', dot: '#047857' } } }
 ];
+
+const THEME = {
+  dark: { under: 'rgba(0, 0, 0, 0.35)', line: '#f8fafc', glow: 'rgba(248, 250, 252, 0.35)', ring: '#f8fafc', start: '#34d399', goal: '#f85c5c' },
+  light: { under: 'rgba(255, 255, 255, 0.85)', line: '#151a3b', glow: 'rgba(21, 26, 59, 0.2)', ring: '#151a3b', start: '#16a34a', goal: '#dc2626' }
+};
+const theme = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 
 const cst = i => t[i] === 2 ? 5 : 1;
 const hh = i => Math.abs(i % W - G % W) + Math.abs((i / W | 0) - (G / W | 0));
@@ -83,6 +93,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 function draw(r) {
   const c = r.cv, x = c.getContext('2d');
   const cl = css('--cell'), gr = css('--grid'), wl = css('--wall'), md = css('--mud');
+  const th = THEME[theme()], pl = r.a.pal[theme()];
   x.fillStyle = gr;
   x.fillRect(0, 0, W * CS, H * CS);
 
@@ -96,12 +107,12 @@ function draw(r) {
       x.fillRect(px + 0.5, py + 0.5, CS - 1, CS - 1);
       if (r.cl[i]) {
         x.globalAlpha = 0.62;
-        x.fillStyle = r.a.closed;
+        x.fillStyle = pl.closed;
         x.fillRect(px + 0.5, py + 0.5, CS - 1, CS - 1);
         x.globalAlpha = 1;
       }
       if (r.inO[i]) {
-        x.fillStyle = r.a.dot;
+        x.fillStyle = pl.dot;
         x.beginPath();
         x.arc(px + CS / 2, py + CS / 2, CS * 0.22, 0, Math.PI * 2);
         x.fill();
@@ -118,24 +129,24 @@ function draw(r) {
       const px = (p % W) * CS + CS / 2, py = (p / W | 0) * CS + CS / 2;
       k ? x.lineTo(px, py) : x.moveTo(px, py);
     });
-    x.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    x.strokeStyle = th.under;
     x.lineWidth = Math.max(4, CS * 0.25);
     x.stroke();
 
-    x.strokeStyle = '#f8fafc';
+    x.strokeStyle = th.line;
     x.lineWidth = Math.max(2.2, CS * 0.14);
-    x.shadowColor = 'rgba(248, 250, 252, 0.35)';
+    x.shadowColor = th.glow;
     x.shadowBlur = 4;
     x.stroke();
     x.restore();
   }
 
-  for (const [p, col] of [[S, '#34d399'], [G, '#f85c5c']]) {
+  for (const [p, col] of [[S, th.start], [G, th.goal]]) {
     x.fillStyle = col;
     x.beginPath();
     x.arc((p % W) * CS + CS / 2, (p / W | 0) * CS + CS / 2, CS * 0.36, 0, Math.PI * 2);
     x.fill();
-    x.strokeStyle = '#f8fafc';
+    x.strokeStyle = th.ring;
     x.lineWidth = 1.8;
     x.stroke();
   }
@@ -151,7 +162,7 @@ function build() {
   A.forEach(a => {
     const d = document.createElement('div');
     d.className = 'panel';
-    d.innerHTML = `<div class="ph"><b style="color:${a.col}">${a.name}</b><span>${a.sub}</span></div><div class="canvas-wrap"><canvas width="${W * CS}" height="${H * CS}"></canvas></div><div class="st"></div>`;
+    d.innerHTML = `<div class="ph"><b class="ph-name">${a.name}</b><span>${a.sub}</span></div><div class="canvas-wrap"><canvas width="${W * CS}" height="${H * CS}"></canvas></div><div class="st"></div>`;
     P.appendChild(d);
     a.el = d;
     a.cv = d.querySelector('canvas');
@@ -325,6 +336,27 @@ document.querySelectorAll('#tools button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tools button[data-t]').forEach(x => x.classList.toggle('on', x === b));
 });
 
+function applyTheme(t, save) {
+  document.documentElement.setAttribute('data-theme', t);
+  if (save) { try { localStorage.setItem('astar-theme', t); } catch (e) {} }
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+  A.forEach(a => { if (a.el) a.el.querySelector('.ph-name').style.color = a.pal[t].col; });
+  R.forEach(draw);
+}
+
+document.getElementById('themeBtn').onclick = () => applyTheme(theme() === 'light' ? 'dark' : 'light', true);
+
+// follow the system theme until the visitor picks one manually
+if (window.matchMedia) {
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
+    let saved = null;
+    try { saved = localStorage.getItem('astar-theme'); } catch (err) {}
+    if (!saved) applyTheme(e.matches ? 'light' : 'dark', false);
+  });
+}
+
 build();
 preset('trap');
+applyTheme(theme(), false);
 loop();
