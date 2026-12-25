@@ -1,0 +1,5 @@
+Algorithme,Temps (ms)
+Dijkstra,0.199
+BFS,0.169
+A*,0.128
+Greedy,0.029

@@ -2,13 +2,13 @@ const W = 30, H = 20, CS = 20, N = W * H;
 let t = new Uint8Array(N), S = 3 + 10 * W, G = 26 + 10 * W, tool = 1, pred = null, locked = null, score = [0, 0], running = false;
 
 const A = [
-  { id: 'bfs', name: 'BFS', sub: 'ignores costs',
+  { id: 'bfs', run: bfs, name: 'BFS', sub: 'ignores costs',
     pal: { dark: { col: '#6fa8fa', closed: '#3b6291', dot: '#8bc4ff' }, light: { col: '#2563c9', closed: '#7fa8e8', dot: '#1d4ed8' } } },
-  { id: 'dij', name: 'Dijkstra', sub: 'cheapest so far',
+  { id: 'dij', run: dijkstra, name: 'Dijkstra', sub: 'cheapest so far',
     pal: { dark: { col: '#e4eafb', closed: '#5e6d92', dot: '#b8cff2' }, light: { col: '#6a4fc4', closed: '#a99be0', dot: '#5b3fc0' } } },
-  { id: 'ast', name: 'A*', sub: 'cost so far + estimate',
+  { id: 'ast', run: astar, name: 'A*', sub: 'cost so far + estimate',
     pal: { dark: { col: '#f2b963', closed: '#b37f40', dot: '#f7bd6e' }, light: { col: '#b86a05', closed: '#f0b765', dot: '#b45309' } } },
-  { id: 'gre', name: 'Greedy', sub: 'estimate only',
+  { id: 'gre', run: greedy, name: 'Greedy', sub: 'estimate only',
     pal: { dark: { col: '#3ecab5', closed: '#2b7b75', dot: '#57e2ce' }, light: { col: '#0b8a76', closed: '#6fd0c0', dot: '#047857' } } }
 ];
 
@@ -28,21 +28,61 @@ function mk(a) {
   return { a, open: [S], inO: new Uint8Array(N).fill(0), g, par: new Int32Array(N).fill(-1), cl: new Uint8Array(N), ord: new Float32Array(N), n: 1, exp: 0, done: false, found: false, path: [], cost: 0, rank: 0 };
 }
 
-function key(r, i) {
-  switch (r.a.id) {
-    case 'bfs': return r.ord[i];
-    case 'dij': return r.g[i];
-    case 'ast': return r.g[i] + hh(i) + hh(i) * 0.001;
-    default: return hh(i);
-  }
+// ---------- The four algorithms ----------
+
+// BFS: oldest discovered node first. Ignores costs.
+function bfs(r) {
+  expandNext(r, i => r.ord[i], keepFirstRoute);
+}
+
+// Dijkstra: lowest cost so far, g(n).
+function dijkstra(r) {
+  expandNext(r, i => r.g[i], keepCheapestRoute);
+}
+
+// A*: lowest g(n) + h(n). The 0.001 term only breaks ties.
+function astar(r) {
+  expandNext(r, i => r.g[i] + hh(i) + hh(i) * 0.001, keepCheapestRoute);
+}
+
+// Greedy: lowest estimate to the goal, h(n).
+function greedy(r) {
+  expandNext(r, hh, keepFirstRoute);
 }
 
 function step(r) {
+  r.a.run(r);
+}
+
+// ---------- Shared functions ----------
+function addToFrontier(r, from, ni) {
+  r.g[ni] = r.g[from] + cst(ni);
+  r.par[ni] = from;
+  r.cl[ni] = 0;
+  if (!r.inO[ni]) {
+    r.open.push(ni);
+    r.inO[ni] = 1;
+  }
+}
+
+// BFS and Greedy: a node is added once and never updated.
+function keepFirstRoute(r, from, ni) {
+  if (r.g[ni] !== Infinity) return;
+  r.ord[ni] = r.n++;
+  addToFrontier(r, from, ni);
+}
+
+// Dijkstra and A*: update a node when a cheaper route appears.
+function keepCheapestRoute(r, from, ni) {
+  if (r.g[from] + cst(ni) < r.g[ni]) addToFrontier(r, from, ni);
+}
+
+function expandNext(r, key, addNeighbour) {
   if (r.done) return;
   if (!r.open.length) { r.done = true; return; }
   let b = 0, bk = Infinity;
   for (let j = 0; j < r.open.length; j++) {
-    const k = key(r, r.open[j]);
+    const k = key(r.open[j]);
     if (k < bk) { bk = k; b = j; }
   }
   const i = r.open.splice(b, 1)[0];
@@ -65,26 +105,8 @@ function step(r) {
   if (x < W - 1) nb.push(i + 1);
   if (y > 0) nb.push(i - W);
   if (y < H - 1) nb.push(i + W);
-  const simple = r.a.id === 'bfs' || r.a.id === 'gre';
   for (const ni of nb) {
-    if (t[ni] === 1) continue;
-    const ng = r.g[i] + cst(ni);
-    if (simple) {
-      if (r.g[ni] !== Infinity) continue;
-      r.g[ni] = ng;
-      r.par[ni] = i;
-      r.ord[ni] = r.n++;
-      r.open.push(ni);
-      r.inO[ni] = 1;
-    } else if (ng < r.g[ni]) {
-      r.g[ni] = ng;
-      r.par[ni] = i;
-      r.cl[ni] = 0;
-      if (!r.inO[ni]) {
-        r.open.push(ni);
-        r.inO[ni] = 1;
-      }
-    }
+    if (t[ni] !== 1) addNeighbour(r, i, ni);
   }
 }
 
